@@ -1,0 +1,49 @@
+# =====================
+# IDE / Editor files
+# =====================
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.idea/
+*.log
+
+# =====================
+# Build / Output folders
+# =====================
+bin/
+obj/
+Debug/
+Release/
+
+# =====================
+# Temporary / OS files
+# =====================
+*.tmp
+*.temp
+*.bak
+*.swp
+*.DS_Store
+Thumbs.db
+
+# =====================
+# Node / NPM
+# =====================
+node_modules/
+
+# =====================
+# Other generated files
+# =====================
+*.vsix
+*.nupkg
+
+# =====================
+# Optional: dotnet / MAUI
+# =====================
+*.userprefs
+*.dbmdl
+*.pdb
+*.mdb
+*.class
+*.cache

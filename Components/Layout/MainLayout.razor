@@ -1,0 +1,45 @@
+﻿@inherits LayoutComponentBase
+@inject NavigationManager NavManager
+
+<div class="flex min-h-screen bg-gray-50 font-sans">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white rounded-r-2xl shadow-lg border border-gray-200 flex flex-col">
+        <!-- Logo / Hotel Name -->
+        <div class="p-6 border-b border-gray-200 text-center">
+            <img src="images/login/logo.jpg" alt="Dew Hotel Logo" class="w-24 mx-auto mb-2 rounded-full" />
+            <h1 class="text-2xl font-bold text-green-800">Dew Hotel</h1>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 px-4 py-6 space-y-2">
+            <NavLink href="/dashboard" class="flex items-center px-4 py-3 rounded-lg hover:bg-green-100 transition"
+                     activeClass="bg-green-200 font-semibold">
+                <span class="mr-3 text-lg">🏨</span> Dashboard
+            </NavLink>
+            <NavLink href="/reservation" class="flex items-center px-4 py-3 rounded-lg hover:bg-green-100 transition"
+                     activeClass="bg-green-200 font-semibold">
+                <span class="mr-3 text-lg">📅</span> Reservations
+            </NavLink>
+        </nav>
+
+        <!-- Logout -->
+        <div class="px-4 py-6 border-t border-gray-200">
+            <NavLink href="/" class="flex items-center px-4 py-3 rounded-lg hover:bg-red-100 text-red-600 transition">
+                <span class="mr-3 text-lg">🚪</span> Logout
+            </NavLink>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="flex-1 p-6 overflow-auto">
+        <!-- Top bar -->
+        <header class="flex justify-between items-center bg-white rounded-2xl shadow px-6 py-4 border border-gray-200 mb-6">
+            <div class="flex flex-col">
+                <span class="text-sm font-semibold text-gray-700">Andre Laurence C. Geraga</span>
+                <span class="text-xs text-gray-500">Administrator</span>
+            </div>
+        </header>
+        @Body
+    </main>
+</div>
