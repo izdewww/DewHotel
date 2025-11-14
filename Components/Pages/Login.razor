@@ -4,6 +4,7 @@
 @inject NavigationManager Navigation
 @using Microsoft.AspNetCore.Components.Forms
 @using System.ComponentModel.DataAnnotations
+@inject DewHotel4.Data.Services.HotelFacade HotelFacade
 
 <div class="min-h-screen flex flex-col bg-white font-sans relative overflow-hidden">
 
@@ -87,9 +88,12 @@
 
     private void HandleLogin()
     {
-        if (login.Username == "admin" && login.Password == "Admin@123456789")
+        // Get user by username
+        var user = HotelFacade.GetUserByUsername(login.Username);
+        if (user != null && user.Password == login.Password)
         {
             errorMessage = "";
+            // Navigate to dashboard
             Navigation.NavigateTo("/dashboard");
         }
         else

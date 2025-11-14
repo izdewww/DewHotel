@@ -1,4 +1,8 @@
 ﻿@page "/reservation"
+@using DewHotel4.Data.DTOs
+@using DewHotel4.Data.Services
+@using Microsoft.AspNetCore.Components.Forms
+@inject HotelFacade HotelFacade
 @using DewHotel4.Components.Layout
 @layout MainLayout
 
@@ -20,7 +24,9 @@
         </div>
         <div class="bg-white shadow rounded-2xl p-6 border border-gray-200">
             <h3 class="text-lg font-semibold text-gray-800 mb-2">Payments Collected</h3>
-            <p class="text-3xl font-bold text-green-700">₱ @Reservations.Sum(r => r.Payment)</p>
+            <p class="text-3xl font-bold text-green-700">
+                ₱ @Reservations.Sum(r => HotelFacade.GetTotalPaymentsForReservation(r.Id))
+            </p>
         </div>
     </div>
 
@@ -31,10 +37,11 @@
             <div class="flex space-x-2 w-full md:w-auto">
                 <input type="text" placeholder="Search..." @bind="searchTerm"
                        class="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-700 focus:border-green-700 flex-1" />
-                <button class="bg-green-700 text-white px-4 py-2 rounded-lg hover:bg-green-800 transition">
+                <button class="bg-green-700 text-white px-4 py-2 rounded-lg hover:bg-green-800 transition"
+                        @onclick="SearchReservations">
                     Search
                 </button>
-                <button @onclick="() => ShowAddModal = true"
+                <button @onclick="OpenAddModal"
                         class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
                     Add Reservation
                 </button>
@@ -60,27 +67,18 @@
                         <tr>
                             <td class="px-4 py-2">@reservation.GuestName</td>
                             <td class="px-4 py-2">@reservation.RoomNumber</td>
-                            <td class="px-4 py-2">@reservation.CheckIn</td>
-                            <td class="px-4 py-2">@reservation.CheckOut</td>
+                            <td class="px-4 py-2">@reservation.CheckIn.ToString("yyyy-MM-dd")</td>
+                            <td class="px-4 py-2">@reservation.CheckOut.ToString("yyyy-MM-dd")</td>
                             <td class="px-4 py-2">
                                 <span class="px-2 py-1 rounded-full text-xs @GetStatusClasses(reservation.Status)">
                                     @reservation.Status
                                 </span>
                             </td>
-                            <td class="px-4 py-2">₱ @reservation.Payment</td>
+                            <td class="px-4 py-2">₱ @HotelFacade.GetTotalPaymentsForReservation(reservation.Id)</td>
                             <td class="px-4 py-2 text-center space-x-1">
-                                <button @onclick="() => ViewReservation(reservation)"
-                                        class="text-blue-600 hover:underline text-sm">
-                                    View
-                                </button>
-                                <button @onclick="() => EditReservation(reservation)"
-                                        class="text-green-600 hover:underline text-sm">
-                                    Edit
-                                </button>
-                                <button @onclick="() => ArchiveReservation(reservation)"
-                                        class="text-red-600 hover:underline text-sm">
-                                    Archive
-                                </button>
+                                <button @onclick="() => EditReservation(reservation)" class="text-green-600 hover:underline text-sm">Edit</button>
+                                <button @onclick="() => ArchiveReservation(reservation)" class="text-red-600 hover:underline text-sm">Archive</button>
+                                <button @onclick="() => OpenPaymentModal(reservation)" class="text-blue-600 hover:underline text-sm">Pay</button>
                             </td>
                         </tr>
                     }
@@ -89,7 +87,7 @@
         </div>
     </div>
 
-    <!-- Add / Edit Reservation Modal -->
+    <!-- Add/Edit Modal -->
     @if (ShowAddModal || ShowEditModal)
     {
         <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -97,6 +95,7 @@
                 <h3 class="text-xl font-semibold mb-4">@((ShowAddModal) ? "Add Reservation" : "Edit Reservation")</h3>
                 <EditForm Model="@EditingReservation" OnValidSubmit="SaveReservation">
                     <DataAnnotationsValidator />
+                    <ValidationSummary />
                     <div class="space-y-3">
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Guest Name</label>
@@ -104,7 +103,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Room Number</label>
-                            <InputText @bind-Value="EditingReservation.RoomNumber" class="w-full border border-gray-300 rounded-lg px-3 py-2" />
+                            <InputNumber @bind-Value="EditingReservation.RoomNumber" class="w-full border border-gray-300 rounded-lg px-3 py-2" />
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
@@ -125,26 +124,53 @@
                             </InputSelect>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700">Payment</label>
-                            <InputNumber @bind-Value="EditingReservation.Payment" class="w-full border border-gray-300 rounded-lg px-3 py-2" />
+                            <label class="block text-sm font-medium text-gray-700">Total Amount</label>
+                            <InputNumber @bind-Value="EditingReservation.TotalAmount" class="w-full border border-gray-300 rounded-lg px-3 py-2" />
                         </div>
                     </div>
 
                     <div class="mt-4 flex justify-end space-x-2">
-                        <button type="button" @onclick="CloseModals"
-                                class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition">
-                            Cancel
-                        </button>
-                        <button type="submit" class="px-4 py-2 rounded-lg bg-green-700 text-white hover:bg-green-800 transition">
-                            Save
-                        </button>
+                        <button type="button" @onclick="CloseModals" class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition">Cancel</button>
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-green-700 text-white hover:bg-green-800 transition">Save</button>
                     </div>
                 </EditForm>
             </div>
         </div>
     }
 
-    <!-- Archive Confirmation Modal -->
+    <!-- Payment Modal -->
+    @if (ShowPaymentModal)
+    {
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-2xl shadow-lg w-full max-w-md p-6 relative">
+                <h3 class="text-xl font-semibold mb-4">Record Payment for @PaymentTarget?.GuestName</h3>
+                <EditForm Model="@PaymentTransaction" OnValidSubmit="ConfirmPayment">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Amount</label>
+                            <InputNumber @bind-Value="PaymentTransaction.Amount" class="w-full border rounded px-3 py-2" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Payment Type</label>
+                            <InputSelect @bind-Value="PaymentTransaction.Type" class="w-full border rounded px-3 py-2">
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                            </InputSelect>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex justify-end space-x-2">
+                        <button type="button" @onclick="ClosePaymentModal" class="px-4 py-2 border rounded hover:bg-gray-100">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800">Save</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    }
+
+    <!-- Archive Modal -->
     @if (ShowArchiveModal)
     {
         <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -158,6 +184,7 @@
             </div>
         </div>
     }
+
 </div>
 
 @code {
@@ -165,49 +192,47 @@
     private bool ShowAddModal = false;
     private bool ShowEditModal = false;
     private bool ShowArchiveModal = false;
+    private bool ShowPaymentModal = false;
 
-    private List<ReservationModel> Reservations = new()
-    {
-        new ReservationModel { GuestName="John Doe", RoomNumber="101", CheckIn=DateTime.Today, CheckOut=DateTime.Today.AddDays(3), Status="Confirmed", Payment=5500 },
-        new ReservationModel { GuestName="Jane Smith", RoomNumber="202", CheckIn=DateTime.Today.AddDays(1), CheckOut=DateTime.Today.AddDays(4), Status="Pending", Payment=6200 },
-        // Add more sample records
-    };
+    private List<ReservationDto> Reservations = new();
+    private ReservationDto EditingReservation = new();
+    private ReservationDto? ArchiveTarget;
+    private ReservationDto? PaymentTarget;
+    private TransactionDto PaymentTransaction = new();
 
-    private ReservationModel newReservation = new();
-    private ReservationModel EditingReservation = new();
-    private ReservationModel? ArchiveTarget;
+    protected override void OnInitialized() => LoadReservations();
 
-    private IEnumerable<ReservationModel> FilteredReservations => string.IsNullOrWhiteSpace(searchTerm)
+    private void LoadReservations() => Reservations = HotelFacade.GetAllReservations(includeArchived: false).ToList();
+
+    private IEnumerable<ReservationDto> FilteredReservations => string.IsNullOrWhiteSpace(searchTerm)
         ? Reservations
         : Reservations.Where(r => r.GuestName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
 
-    private void AddReservation()
+    private void SearchReservations() => StateHasChanged();
+
+    private void OpenAddModal()
     {
-        Reservations.Add(new ReservationModel
+        EditingReservation = new ReservationDto();
+        ShowAddModal = true;
+    }
+
+    private void EditReservation(ReservationDto res)
+    {
+        EditingReservation = new ReservationDto
         {
-            GuestName = EditingReservation.GuestName,
-            RoomNumber = EditingReservation.RoomNumber,
-            CheckIn = EditingReservation.CheckIn,
-            CheckOut = EditingReservation.CheckOut,
-            Status = EditingReservation.Status,
-            Payment = EditingReservation.Payment
-        });
-        CloseModals();
-    }
-
-    private void ViewReservation(ReservationModel res)
-    {
-        EditingReservation = res;
+            Id = res.Id,
+            GuestName = res.GuestName ?? string.Empty,
+            RoomNumber = res.RoomNumber > 0 ? res.RoomNumber : 1,
+            CheckIn = res.CheckIn == default ? DateTime.Today : res.CheckIn,
+            CheckOut = res.CheckOut == default ? DateTime.Today.AddDays(1) : res.CheckOut,
+            Status = string.IsNullOrWhiteSpace(res.Status) ? "Pending" : res.Status,
+            TotalAmount = res.TotalAmount,
+            EmployeeId = res.EmployeeId
+        };
         ShowEditModal = true;
     }
 
-    private void EditReservation(ReservationModel res)
-    {
-        EditingReservation = res;
-        ShowEditModal = true;
-    }
-
-    private void ArchiveReservation(ReservationModel res)
+    private void ArchiveReservation(ReservationDto res)
     {
         ArchiveTarget = res;
         ShowArchiveModal = true;
@@ -216,16 +241,19 @@
     private void ConfirmArchive()
     {
         if (ArchiveTarget != null)
-            Reservations.Remove(ArchiveTarget);
+        {
+            HotelFacade.ArchiveReservation(ArchiveTarget.Id);
+            LoadReservations();
+        }
         ShowArchiveModal = false;
     }
 
     private void SaveReservation()
     {
-        if (ShowAddModal)
-        {
-            Reservations.Add(EditingReservation);
-        }
+        if (ShowAddModal) HotelFacade.CreateReservation(EditingReservation);
+        else if (ShowEditModal) HotelFacade.UpdateReservation(EditingReservation);
+
+        LoadReservations();
         CloseModals();
     }
 
@@ -233,7 +261,7 @@
     {
         ShowAddModal = false;
         ShowEditModal = false;
-        EditingReservation = new ReservationModel();
+        EditingReservation = new ReservationDto();
     }
 
     private string GetStatusClasses(string status) => status switch
@@ -241,16 +269,44 @@
         "Confirmed" => "bg-green-100 text-green-700",
         "Pending" => "bg-yellow-100 text-yellow-700",
         "Cancelled" => "bg-red-100 text-red-700",
+        "Archived" => "bg-gray-100 text-gray-700",
         _ => "bg-gray-100 text-gray-700"
     };
 
-    public class ReservationModel
+    // =========================
+    // Payment Methods
+    // =========================
+    private void OpenPaymentModal(ReservationDto res)
     {
-        public string GuestName { get; set; } = "";
-        public string RoomNumber { get; set; } = "";
-        public DateTime CheckIn { get; set; } = DateTime.Today;
-        public DateTime CheckOut { get; set; } = DateTime.Today.AddDays(1);
-        public string Status { get; set; } = "Pending";
-        public decimal Payment { get; set; }
+        PaymentTarget = res;
+        PaymentTransaction = new TransactionDto
+        {
+            ReservationId = res.Id,
+            Amount = HotelFacade.GetRemainingBalance(res.Id), // remaining balance
+            Type = "Cash",
+            CreatedAt = DateTime.Now
+        };
+        ShowPaymentModal = true;
+    }
+
+    private void ConfirmPayment()
+    {
+        if (PaymentTarget != null)
+        {
+            // Use existing CreateTransaction method
+            PaymentTransaction.ReservationId = PaymentTarget.Id;
+            PaymentTransaction.CreatedAt = DateTime.Now;
+            HotelFacade.CreateTransaction(PaymentTransaction);
+
+            LoadReservations();
+        }
+        ClosePaymentModal();
+    }
+
+    private void ClosePaymentModal()
+    {
+        ShowPaymentModal = false;
+        PaymentTarget = null;
+        PaymentTransaction = new TransactionDto();
     }
 }
